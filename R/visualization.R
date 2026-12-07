@@ -494,6 +494,20 @@ visualize.rank <- function(dataSet, listName = c(), regexName = c(), by = NULL,
     rename(Condition = R.Condition, Replicate = R.Replicate) %>%
     pivot_longer(-c("Condition", "Replicate"), names_to = IDcol, values_to = "Abundance")
   
+  output <- plotData %>%
+    unite(Sample, Condition, Replicate, sep = "_") %>%
+    group_by(Sample) %>%
+    slice_max(order_by = Abundance, n = 10, with_ties = FALSE, na_rm = TRUE) %>%
+    mutate(Rank = row_number()) %>%
+    ungroup() %>%
+    pivot_wider(id_cols = Rank,
+                names_from = Sample,
+                values_from = all_of(c(IDcol, "Abundance")),
+                names_vary = "slowest") %>%
+    arrange(Rank)
+
+  write.csv(output, file = "rank_sample.csv", row.names = FALSE)
+
   if (!setequal(facet, c("Condition", "Replicate"))) {
     plotData <- plotData %>%
       group_by(across(all_of(c(facet, IDcol)))) %>%
