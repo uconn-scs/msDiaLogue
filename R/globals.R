@@ -37,9 +37,12 @@ utils::globalVariables(c(
   "Label", # <visualize.ma>
   "R.Condition", # <visualize.rank>
   "R.Replicate", # <visualize.rank>
+  "Sample", # <visualize.rank>
+  "Condition", # <visualize.rank>
+  "Replicate", # <visualize.rank>
   "Abundance", # <visualize.rank>
-  "Type", # <visualize.rank>
   "Rank", # <visualize.rank>
+  "Type", # <visualize.rank>
   "Label", # <visualize.rank>
   "R.Condition", # <visualize.target>
   "R.Replicate", # <visualize.target>
