@@ -190,7 +190,14 @@ preprocessing <- function(fileName,
 #' 
 #' @param oneNA A logical value (default = TRUE) specifying whether 1's
 #' should be converted to NA's.
-#' 
+#'
+#' @param cond_idx An optional numeric vector (default = NULL) specifying
+#' the one-based positions of fields used to construct the condition label.
+#' Positions refer to fields before the final replicate field.
+#' If \code{NULL}, fields that vary across samples are selected automatically.
+#' If all condition fields are constant, all fields before the replicate field
+#' are used.
+#'
 #' @return
 #' \itemize{
 #' \item If the data contains columns for Gene Ontology (GO) annotation terms,
@@ -221,7 +228,8 @@ preprocessing <- function(fileName,
 #' @export
 
 preprocessing_scaffold <- function(fileName, dataSet = NULL,
-                                   zeroNA = TRUE, oneNA = TRUE) {
+                                   zeroNA = TRUE, oneNA = TRUE,
+                                   cond_idx = NULL) {
   
   if (missing(fileName)) {
     if (is.null(dataSet)) {
@@ -269,8 +277,7 @@ preprocessing_scaffold <- function(fileName, dataSet = NULL,
     mutate(across(-AccessionNumber, ~as.numeric(replace(., . == "Missing Value", NA)))) %>%
     pivot_longer(-AccessionNumber, names_to = "ConditionReplicate", values_to = "Quantity") %>%
     # gather(ConditionReplicate, Quantity, -AccessionNumber) %>%
-    mutate(R.Condition = sub("^(?:.*_)?([^_]+)[-_][^_]+$", "\\1", ConditionReplicate),
-           R.Replicate = sub(".+[-_](.+)$", "\\1", ConditionReplicate)) %>%
+    add_cond_rep(cond_idx = cond_idx) %>%
     select(R.Condition, R.Replicate, AccessionNumber, Quantity)
   
   if (zeroNA) {

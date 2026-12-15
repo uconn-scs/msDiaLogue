@@ -2,6 +2,61 @@
 #### Internal ####
 ##################
 #'
+#' Extract conditions and replicates from sample names
+#'
+#' Split sample names at underscores and hyphens and use the final field
+#' as the replicate label.
+#' By default, the preceding fields that vary across the input rows are joined
+#' with underscores to form the condition label.
+#' If all preceding fields are constant, all of them are used.
+#'
+#' @param data A non-empty data frame with a `ConditionReplicate` column.
+#' Sample names must have the same number of fields, with at least one field
+#' before the replicate label.
+#'
+#' @param cond_idx An optional numeric vector (default = NULL) specifying
+#' the one-based positions of fields used to construct the condition label.
+#' Selected fields are joined in the supplied order, including any constant
+#' fields.
+#' If \code{NULL}, fields that vary across samples are selected automatically.
+#' If all condition fields are constant, all fields before the replicate field
+#' are used.
+#'
+#' @return
+#' `data` with two character columns, `R.Condition` and `R.Replicate`.
+#' Existing columns with these names are replaced.
+#'
+#' @noRd
+
+add_cond_rep <- function(data, cond_idx = NULL) {
+  if (!"ConditionReplicate" %in% names(data)) {
+    stop("data must contain a `ConditionReplicate` column.", call. = FALSE)
+  }
+  sample_names <- as.character(data$ConditionReplicate)
+  fields <- do.call(rbind, strsplit(sample_names, "[-_]"))
+  replicate_col <- ncol(fields)
+  candidates <- fields[, -replicate_col, drop = FALSE]
+  if (is.null(cond_idx)) {
+    cond_idx <- which(apply(candidates, 2L, function(x) {
+      length(unique(x)) > 1L
+    }))
+  } else if (!is.numeric(cond_idx) || anyNA(cond_idx) ||
+             any(!cond_idx %in% seq_len(ncol(candidates))) ||
+             anyDuplicated(cond_idx) > 0L) {
+    stop("`cond_idx` must contain unique, valid field positions.", call. = FALSE)
+  }
+  data$R.Condition <- if (length(cond_idx) == 0L) {
+    apply(candidates, 1L, paste, collapse = "_")
+  } else {
+    apply(candidates[, cond_idx, drop = FALSE], 1L, paste,
+          collapse = "_")
+  }
+  data$R.Replicate <- fields[, replicate_col]
+  return(data)
+}
+
+##------------------------------------------------------------------------------
+#'
 #' Extract the first name from semicolon-separated names
 #'
 #' @description

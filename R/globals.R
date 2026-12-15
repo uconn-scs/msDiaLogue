@@ -15,7 +15,6 @@ utils::globalVariables(c(
   "R.Replicate", # <preprocessing>
   ".", # <preprocessing_scaffold>
   "AccessionNumber", # <preprocessing_scaffold>
-  "ConditionReplicate", # <preprocessing_scaffold>
   "R.Condition", # <preprocessing_scaffold>
   "R.Replicate", # <preprocessing_scaffold>
   "Quantity", # <preprocessing_scaffold>

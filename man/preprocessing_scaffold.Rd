@@ -4,7 +4,13 @@
 \alias{preprocessing_scaffold}
 \title{Loading and reformatting of MS data from Scaffold}
 \usage{
-preprocessing_scaffold(fileName, dataSet = NULL, zeroNA = TRUE, oneNA = TRUE)
+preprocessing_scaffold(
+  fileName,
+  dataSet = NULL,
+  zeroNA = TRUE,
+  oneNA = TRUE,
+  cond_idx = NULL
+)
 }
 \arguments{
 \item{fileName}{The name of the .xls file containing MS data
@@ -17,6 +23,13 @@ should be converted to NA's.}
 
 \item{oneNA}{A logical value (default = TRUE) specifying whether 1's
 should be converted to NA's.}
+
+\item{cond_idx}{An optional numeric vector (default = NULL) specifying
+the one-based positions of fields used to construct the condition label.
+Positions refer to fields before the final replicate field.
+If \code{NULL}, fields that vary across samples are selected automatically.
+If all condition fields are constant, all fields before the replicate field
+are used.}
 }
 \value{
 \itemize{
