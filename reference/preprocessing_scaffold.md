@@ -6,7 +6,13 @@ and return the reformatted data.
 ## Usage
 
 ``` r
-preprocessing_scaffold(fileName, dataSet = NULL, zeroNA = TRUE, oneNA = TRUE)
+preprocessing_scaffold(
+  fileName,
+  dataSet = NULL,
+  zeroNA = TRUE,
+  oneNA = TRUE,
+  cond_idx = NULL
+)
 ```
 
 ## Arguments
@@ -29,6 +35,14 @@ preprocessing_scaffold(fileName, dataSet = NULL, zeroNA = TRUE, oneNA = TRUE)
 
   A logical value (default = TRUE) specifying whether 1's should be
   converted to NA's.
+
+- cond_idx:
+
+  An optional numeric vector (default = NULL) specifying the one-based
+  positions of fields used to construct the condition label. Positions
+  refer to fields before the final replicate field. If `NULL`, fields
+  that vary across samples are selected automatically. If all condition
+  fields are constant, all fields before the replicate field are used.
 
 ## Value
 

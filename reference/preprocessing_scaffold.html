@@ -73,7 +73,13 @@ return the reformatted data.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">preprocessing_scaffold</span><span class="op">(</span><span class="va">fileName</span>, dataSet <span class="op">=</span> <span class="cn">NULL</span>, zeroNA <span class="op">=</span> <span class="cn">TRUE</span>, oneNA <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">preprocessing_scaffold</span><span class="op">(</span></span>
+<span>  <span class="va">fileName</span>,</span>
+<span>  dataSet <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  zeroNA <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  oneNA <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  cond_idx <span class="op">=</span> <span class="cn">NULL</span></span>
+<span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -97,6 +103,15 @@ should be converted to NA's.</p></dd>
 <dt id="arg-onena">oneNA<a class="anchor" aria-label="anchor" href="#arg-onena"></a></dt>
 <dd><p>A logical value (default = TRUE) specifying whether 1's
 should be converted to NA's.</p></dd>
+
+
+<dt id="arg-cond-idx">cond_idx<a class="anchor" aria-label="anchor" href="#arg-cond-idx"></a></dt>
+<dd><p>An optional numeric vector (default = NULL) specifying
+the one-based positions of fields used to construct the condition label.
+Positions refer to fields before the final replicate field.
+If <code>NULL</code>, fields that vary across samples are selected automatically.
+If all condition fields are constant, all fields before the replicate field
+are used.</p></dd>
 
 </dl></div>
     <div class="section level2">
