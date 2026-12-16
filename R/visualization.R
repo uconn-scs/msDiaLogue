@@ -1040,7 +1040,7 @@ visualize.score <- function(dataSet, axes = c(1, 2),
   }
   
   ## extract coordinates for selected axes
-  ind <- data.frame(Group = factor(gsub("_.*", "", rownames(ind.coord))),
+  ind <- data.frame(Group = factor(sub("_[^_]+$", "", rownames(ind.coord))),
                     Name = gsub("^.*_", "", rownames(ind.coord)),
                     setNames(as.data.frame(ind.coord[, axes, drop = FALSE]), c("x", "y")),
                     stringsAsFactors = TRUE)
@@ -1184,7 +1184,7 @@ visualize.biplot <- function(dataSet, axes = c(1, 2),
     stop("`axes` must be between 1 and ", ndim, ".")
   }
   
-  ind <- data.frame(Group = factor(gsub("_.*", "", rownames(ind.coord))),
+  ind <- data.frame(Group = factor(sub("_[^_]+$", "", rownames(ind.coord))),
                     Name = gsub("^.*_", "", rownames(ind.coord)),
                     setNames(as.data.frame(ind.coord[, axes, drop = FALSE]), c("x", "y")),
                     stringsAsFactors = TRUE)
