@@ -45,7 +45,7 @@ anlys_ma <- analyze.ma(dataImput, ref = "50fmol")
 
 ## default volcano
 visualize.volcano(anlys_modt$`100fmol-50fmol`, P.thres = 0.05, F.thres = 1)
-#> Warning: Removed 32 rows containing missing values or values outside the scale range
+#> Warning: Removed 33 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -69,7 +69,7 @@ volcano[["data"]] <- volcano[["data"]] %>%
   mutate(Label = ifelse(is.na(Label), Label, PG.Genes))
 
 volcano
-#> Warning: Removed 32 rows containing missing values or values outside the scale range
+#> Warning: Removed 33 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -93,7 +93,7 @@ new[["plot"]][["scales"]][["scales"]][[1]][["palette.cache"]] <-
   c(Down = "purple", Up = "orange", Inconclusive = "gray", No = "gray20")
 
 new$plot
-#> Warning: Removed 32 rows containing missing values or values outside the scale range
+#> Warning: Removed 33 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -114,7 +114,7 @@ volcano <- visualize.volcano(anlys_modt$`100fmol-50fmol`,
 library(ggplot2)
 ## use a classic theme
 volcano + theme_classic()
-#> Warning: Removed 32 rows containing missing values or values outside the scale range
+#> Warning: Removed 33 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -126,7 +126,7 @@ volcano + theme_classic()
 
 ## default MA
 visualize.ma(anlys_ma$`100fmol-50fmol`, M.thres = 0.5)
-#> Warning: Removed 18 rows containing missing values or values outside the scale range
+#> Warning: Removed 28 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -148,7 +148,7 @@ ma[["data"]] <- ma[["data"]] %>%
   mutate(Label = ifelse(is.na(Label), Label, PG.Genes))
 
 ma
-#> Warning: Removed 18 rows containing missing values or values outside the scale range
+#> Warning: Removed 28 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -170,7 +170,7 @@ new[["plot"]][["scales"]][["scales"]][[1]][["palette.cache"]] <-
   c(Down = "darkblue", No = "gray", Up = "orange")
 
 new$plot
-#> Warning: Removed 18 rows containing missing values or values outside the scale range
+#> Warning: Removed 28 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -188,7 +188,7 @@ ma <- visualize.ma(anlys_ma$`100fmol-50fmol`, M.thres = 0.5)
 library(ggplot2)
  ## use a minimal theme
 ma + theme_minimal()
-#> Warning: Removed 18 rows containing missing values or values outside the scale range
+#> Warning: Removed 28 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 

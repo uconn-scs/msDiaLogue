@@ -160,7 +160,7 @@ visualize.heatmap(dataSet, pkg = "ggplot2",
 ``` r
 
 visualize.ma(anlys_ma$`100fmol-50fmol`, M.thres = 1)
-#> Warning: Removed 32 rows containing missing values or values outside the scale range
+#> Warning: Removed 33 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -179,7 +179,7 @@ produce individual subplots corresponding to each comparison.
 ``` r
 
 visualize.ma(anlys_ma, M.thres = 1)
-#> Warning: Removed 60 rows containing missing values or values outside the scale range
+#> Warning: Removed 62 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -336,7 +336,7 @@ proteins. Notably, 3 proteins are exclusively found in the 100fmol and
 ``` r
 
 visualize.volcano(anlys_modt$`100fmol-50fmol`, P.thres = 0.05, F.thres = 1)
-#> Warning: Removed 32 rows containing missing values or values outside the scale range
+#> Warning: Removed 33 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
@@ -348,7 +348,7 @@ produce individual subplots corresponding to each comparison.
 ``` r
 
 visualize.volcano(anlys_modt, P.thres = 0.05, F.thres = 1)
-#> Warning: Removed 60 rows containing missing values or values outside the scale range
+#> Warning: Removed 63 rows containing missing values or values outside the scale range
 #> (`geom_text_repel()`).
 ```
 
