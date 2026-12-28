@@ -13,7 +13,7 @@
 #' \pkg{msDiaLogue}.
 #'
 #' @format
-#' A data frame with 672 rows and 16 columns.
+#' A data frame with 672 rows and 20 columns.
 #' 
 #' @source
 #' \href{https://proteomics.uconn.edu/}{Proteomics & Metabolomics Facility, University of Connecticut}
