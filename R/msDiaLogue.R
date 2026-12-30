@@ -6,18 +6,33 @@
 #'
 #' @description
 #' Create an object of class \code{msDiaLogue} containing protein abundance data,
-#' protein information, removed data, and processing history.
+#' protein information, biological annotations, removed data, data source, and
+#' processing history.
 #'
-#' @param dataSet A data frame containing the data signals.
+#' @param dataSet A data frame containing protein abundance data, with samples
+#' as rows and proteins as columns.
+#' Sample conditions and replicates are specified by \code{R.Condition} and
+#' \code{R.Replicate}, respectively.
+#' Each combination of condition and replicate must be unique.
 #'
 #' @param proteinInformation A data frame containing protein information.
+#' The \code{ProteinID} column must contain unique, non-missing, non-empty
+#' character strings corresponding to protein identifiers.
 #'
-#' @param removedData A list containing data removed during filtering.
+#' @param annotation A named list of data frames (default = list()) containing
+#' biological annotations.
+#' Each data frame must contain a \code{ProteinID} column corresponding to
+#' identifiers in \code{proteinInformation}.
 #'
-#' @param source A character string specifying the source of the data.
+#' @param removedData A named list of data frames (default = list()) containing
+#' data removed during processing.
+#' Each entry must have a unique, non-empty name.
 #'
-#' @param history A list specifying the processing steps and their corresponding
-#' parameters.
+#' @param source A non-empty character string specifying the source of the data.
+#'
+#' @param history A list (default = list()) containing the processing history.
+#' Each entry must be a list containing a non-empty character string named
+#' \code{step}.
 #'
 #' @return
 #' An object of class \code{msDiaLogue}.
@@ -26,11 +41,13 @@
 
 msDiaLogue <- function(dataSet,
                        proteinInformation,
+                       annotation = list(),
                        removedData = list(),
                        source,
                        history = list()) {
   result <- structure(list(dataSet = dataSet,
                            proteinInformation = proteinInformation,
+                           annotation = annotation,
                            removedData = removedData,
                            source = source,
                            history = history),
@@ -45,8 +62,8 @@ msDiaLogue <- function(dataSet,
 #'
 #' @description
 #' Check the structure and consistency of an object of class \code{msDiaLogue},
-#' including the abundance data, protein information, removed data, data source,
-#' and processing history.
+#' including protein abundance data, protein information, biological annotations,
+#' removed data, data source, and processing history.
 #'
 #' @param x An object of class \code{msDiaLogue}.
 #'
@@ -64,8 +81,8 @@ validate_msDiaLogue <- function(x) {
   }
 
   ## check required components
-  required <- c("dataSet", "proteinInformation", "removedData",
-                "source", "history")
+  required <- c("dataSet", "proteinInformation", "annotation",
+                "removedData", "source", "history")
 
   missingComponents <- setdiff(required, names(x))
 
@@ -88,8 +105,10 @@ validate_msDiaLogue <- function(x) {
 
   for (col in sampleCols) {
     values <- x$dataSet[[col]]
-    if (anyNA(values) || any(!nzchar(trimws(as.character(values))))) {
-      stop("`", col, "` cannot contain missing or empty values.", call. = FALSE)
+    if (!is.atomic(values) || !is.null(dim(values)) || anyNA(values) ||
+        any(!nzchar(trimws(as.character(values), whitespace = "[\\h\\v]")))) {
+      stop("`", col, "` must be a vector containing non-missing, ",
+           "non-empty values.", call. = FALSE)
     }
   }
 
@@ -121,11 +140,7 @@ validate_msDiaLogue <- function(x) {
 
   proteinID <- x$proteinInformation$ProteinID
 
-  if (!is.character(proteinID) || anyNA(proteinID) ||
-      any(!nzchar(trimws(proteinID)))) {
-    stop("`ProteinID` must contain non-missing, non-empty character strings.",
-         call. = FALSE)
-  }
+  validate_character(proteinID, "ProteinID", shape = "vector")
 
   if (anyDuplicated(proteinID)) {
     stop("`ProteinID` must contain unique identifiers.", call. = FALSE)
@@ -139,35 +154,66 @@ validate_msDiaLogue <- function(x) {
          paste(missingID, collapse = ", "), ".", call. = FALSE)
   }
 
+  ## check annotation
+  if (!is.list(x$annotation) || is.data.frame(x$annotation)) {
+    stop("`annotation` must be a list.", call. = FALSE)
+  }
+
+  if (length(x$annotation) > 0L) {
+    annotationNames <- names(x$annotation)
+    validate_character(annotationNames, "annotation names", shape = "vector")
+    if (anyDuplicated(annotationNames)) {
+      stop("Each entry in `annotation` must have a unique name.", call. = FALSE)
+    }
+    for (name in annotationNames) {
+      dat <- x$annotation[[name]]
+      if (!is.data.frame(dat)) {
+        stop("`annotation$", name, "` must be a data frame.", call. = FALSE)
+      }
+      if (!"ProteinID" %in% names(dat)) {
+        stop("`annotation$", name, "` must contain `ProteinID`.", call. = FALSE)
+      }
+      validate_character(dat$ProteinID, paste0("annotation$", name, "$ProteinID"),
+                         shape = "vector")
+      missingID <- setdiff(dat$ProteinID, proteinID)
+      if (length(missingID) > 0L) {
+        stop("The following proteins in `annotation$", name,
+             "` are missing from `proteinInformation`: ",
+             paste(missingID, collapse = ", "), ".", call. = FALSE)
+      }
+    }
+  }
+
   ## check removed data
   if (!is.list(x$removedData) || is.data.frame(x$removedData)) {
     stop("`removedData` must be a list.", call. = FALSE)
   }
 
-  if (!all(vapply(x$removedData, is.data.frame, logical(1)))) {
-    stop("Each entry in `removedData` must be a data frame.", call. = FALSE)
+  if (length(x$removedData) > 0L) {
+    removedNames <- names(x$removedData)
+    validate_character(removedNames, "removedData names", shape = "vector")
+    if (anyDuplicated(removedNames)) {
+      stop("Each entry in `removedData` must have a unique name.", call. = FALSE)
+    }
+    if (!all(vapply(x$removedData, is.data.frame, logical(1)))) {
+      stop("Each entry in `removedData` must be a data frame.", call. = FALSE)
+    }
   }
 
   ## check data source
-  if (!is.character(x$source) || length(x$source) != 1L ||
-      is.na(x$source) || !nzchar(trimws(x$source))) {
-    stop("`source` must be a non-empty character string.", call. = FALSE)
-  }
+  validate_character(x$source, "source")
 
   ## check processing history
   if (!is.list(x$history) || is.data.frame(x$history)) {
     stop("`history` must be a list.", call. = FALSE)
   }
 
-  if (length(x$history) > 0) {
-    for (entry in x$history) {
-      if (!is.list(entry) || is.data.frame(entry) || !"step" %in% names(entry) ||
-          !is.character(entry$step) || length(entry$step) != 1L ||
-          is.na(entry$step) || !nzchar(trimws(entry$step))) {
-        stop("Each entry in `history` must contain a valid processing step.",
-             call. = FALSE)
-      }
+  for (entry in x$history) {
+    if (!is.list(entry) || is.data.frame(entry) || !"step" %in% names(entry)) {
+      stop("Each entry in `history` must contain a processing step.",
+           call. = FALSE)
     }
+    validate_character(entry$step, "history$step")
   }
 
   invisible(x)
@@ -178,14 +224,14 @@ validate_msDiaLogue <- function(x) {
 #' Extract the protein abundance data
 #'
 #' @description
-#' Extract the protein abundance data from an object of class \code{msDiaLogue}.
+#' Extract protein abundance data from an object of class \code{msDiaLogue}.
 #' If a data frame is provided, return it unchanged.
 #'
 #' @param x An object of class \code{msDiaLogue} or a data frame containing
-#' the data signals.
+#' protein abundance data.
 #'
 #' @return
-#' A data frame containing the data signals.
+#' A data frame containing protein abundance data.
 #'
 #' @noRd
 
@@ -220,9 +266,7 @@ get_dataSet <- function(x) {
 
 get_proteinInfo <- function(x, current = TRUE) {
   validate_msDiaLogue(x)
-  if (!is.logical(current) || length(current) != 1L || is.na(current)) {
-    stop("`current` must be either TRUE or FALSE.", call. = FALSE)
-  }
+  validate_logical(current, "current")
   information <- x$proteinInformation
   if (current) {
     proteinCols <- setdiff(names(x$dataSet), c("R.Condition", "R.Replicate"))
@@ -234,27 +278,74 @@ get_proteinInfo <- function(x, current = TRUE) {
 
 ##------------------------------------------------------------------------------
 #'
+#' Extract biological annotations
+#'
+#' @description
+#' Extract biological annotations from an object of class \code{msDiaLogue}.
+#'
+#' @param x An object of class \code{msDiaLogue}.
+#'
+#' @param type A character string (default = NULL) specifying the type of
+#' biological annotation to extract.
+#' If \code{NULL}, all available annotation types are returned.
+#'
+#' @param current A logical value (default = TRUE) specifying whether to
+#' return annotations only for proteins present in the current data set.
+#'
+#' @return
+#' A named list of data frames containing biological annotations if \code{type}
+#' is \code{NULL}, or a data frame containing the specified annotation otherwise.
+#'
+#' @noRd
+
+get_annotation <- function(x, type = NULL, current = TRUE) {
+  validate_msDiaLogue(x)
+  validate_logical(current, "current")
+  annotation <- x$annotation
+  if (!is.null(type)) {
+    validate_character(type, "type")
+    if (!type %in% names(annotation)) {
+      stop("Annotation `", type, "` is not available.", call. = FALSE)
+    }
+    annotation <- annotation[type]
+  }
+  if (current) {
+    proteinCols <- setdiff(names(x$dataSet), c("R.Condition", "R.Replicate"))
+    annotation <- lapply(annotation, function(dat) {
+      dat[dat$ProteinID %in% proteinCols, , drop = FALSE]
+    })
+  }
+  if (!is.null(type)) {
+    return(annotation[[type]])
+  }
+  return(annotation)
+}
+
+##------------------------------------------------------------------------------
+#'
 #' Update an msDiaLogue object
 #'
 #' @description
-#' Update the protein abundance data in an object of class \code{msDiaLogue}
-#' while preserving protein information and the data source.
-#' Append the processing step and its parameters to the processing history,
-#' along with any removed data.
+#' Update protein abundance data in an object of class \code{msDiaLogue}
+#' while preserving protein information, biological annotations, and
+#' the data source.
+#' Append the processing step and its parameters to the processing history and
+#' store any removed data in \code{removedData}.
 #' If the original input is a data frame, return the updated data frame.
 #'
 #' @param x An object of class \code{msDiaLogue} or a data frame containing
-#' the original data signals.
+#' the original protein abundance data.
 #'
-#' @param dataSet A data frame containing the updated data signals.
+#' @param dataSet A data frame containing the updated protein abundance data.
 #'
-#' @param step A character string specifying the processing step.
+#' @param step A non-empty character string specifying the processing step.
 #'
-#' @param parameters A list specifying the parameters used in the processing
-#' step.
+#' @param parameters A list (default = list()) specifying the parameters used
+#' in the processing step.
 #'
-#' @param removedData An optional data frame (default = NULL) containing
-#' data removed during the processing step.
+#' @param removedData A data frame (default = NULL) containing data removed
+#' during the processing step.
+#' If \code{NULL}, no removed data are appended.
 #'
 #' @return
 #' An updated object of class \code{msDiaLogue} or a data frame, depending on
@@ -282,10 +373,7 @@ update_msDiaLogue <- function(x,
   validate_msDiaLogue(x)
 
   ## check processing step
-  if (!is.character(step) || length(step) != 1L ||
-      is.na(step) || !nzchar(trimws(step))) {
-    stop("`step` must be a non-empty character string.", call. = FALSE)
-  }
+  validate_character(step, "step")
 
   ## check processing parameters
   if (!is.list(parameters) || is.data.frame(parameters)) {
@@ -304,6 +392,7 @@ update_msDiaLogue <- function(x,
   if (!is.null(removedData)) {
     x$removedData <- append(x$removedData,
                             setNames(list(removedData), step))
+    names(x$removedData) <- make.unique(names(x$removedData))
   }
 
   ## append processing history
@@ -324,13 +413,14 @@ update_msDiaLogue <- function(x,
 #' Print an msDiaLogue object
 #'
 #' @description
-#' Print a summary of an \code{msDiaLogue} object, including the data source,
-#' the number of samples and proteins, condition and replicate levels,
-#' the number of missing values, and the processing history.
+#' Print a summary of an object of class \code{msDiaLogue}, including the data
+#' source, the number of samples and proteins, available biological annotations,
+#' condition and replicate levels, the number of missing values, and
+#' the processing history.
 #'
 #' @param x An object of class \code{msDiaLogue}.
 #'
-#' @param ... Additional arguments passed to the print method. Currently unused.
+#' @param ... Additional arguments. Currently unused.
 #'
 #' @return
 #' The original object returned invisibly.
@@ -365,6 +455,11 @@ print.msDiaLogue <- function(x, ...) {
   cat("Samples:        ", nSamples, "\n", sep = "")
   cat("Proteins:       ", nProteins, "\n", sep = "")
   cat("Conditions:     ", length(conditions), "\n", sep = "")
+
+  if (length(x$annotation) > 0L) {
+    cat("Annotations:    ", paste(names(x$annotation), collapse = ", "), "\n",
+        sep = "")
+  }
 
   if (nTotal > 0) {
     cat(sprintf("Missing values: %d (%.2f%%)\n", nMissing, 100 * nMissing / nTotal))

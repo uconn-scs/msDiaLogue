@@ -165,6 +165,55 @@ meanVarPlot <- function(datMV, title = "") {
 }
 
 ##------------------------------------------------------------------------------
+#'
+#' Resolve an optional output file path
+#'
+#' @description
+#' Validate an optional output file path and resolve the default file name
+#' when specified.
+#'
+#' @param value The value to validate.
+#'
+#' @param name A character string specifying the argument name to display
+#' in the error message.
+#'
+#' @param default A character string specifying the default file name
+#' when \code{value} is \code{TRUE}.
+#'
+#' @return
+#' A character string specifying the output file path, or \code{NULL} if no file
+#' should be saved.
+#'
+#' @noRd
+
+resolve_path <- function(value, name, default) {
+  if (is.null(value)) {
+    return(NULL)
+  }
+  if (identical(value, TRUE)) {
+    value <- default
+  }
+  if (!is.character(value) || length(value) != 1L ||
+      !is.null(dim(value)) || is.na(value) || !nzchar(trimws(value))) {
+    stop(sprintf("`%s` must be NULL, TRUE, or a non-empty character string.",
+                 name), call. = FALSE)
+  }
+  if (!dir.exists(dirname(value))) {
+    stop(sprintf("The directory specified in `%s` does not exist.", name),
+         call. = FALSE)
+  }
+  if (dir.exists(value)) {
+    stop(sprintf("`%s` must specify a file, not a directory.", name),
+         call. = FALSE)
+  }
+  if (file.exists(value)) {
+    stop(sprintf("The file specified in `%s` already exists: %s",
+                 name, value), call. = FALSE)
+  }
+  return(value)
+}
+
+##------------------------------------------------------------------------------
 #' 
 #' Create a condition-by-protein presence matrix
 #' 
@@ -201,3 +250,158 @@ sortcondition <- function(dataSet) {
   return(dataCounts)
 }
 
+##------------------------------------------------------------------------------
+#'
+#' Validate a character argument
+#'
+#' @description
+#' Validate a character argument against the specified shape.
+#' Missing values, empty strings, and strings containing only whitespace
+#' are not allowed.
+#' An error is raised if validation fails.
+#'
+#' @param value The value to validate.
+#'
+#' @param name A character string specifying the argument name to display
+#' in the error message.
+#'
+#' @param shape A character string (default = "scalar") specifying
+#' the required shape of \code{value}.
+#' Must be either \code{"scalar"} or \code{"vector"}.
+#'
+#' @return
+#' Invisibly returns \code{NULL} if \code{value} is valid.
+#' Otherwise, an error is raised.
+#'
+#' @noRd
+
+validate_character <- function(value, name, shape = "scalar") {
+  shape <- match.arg(shape, c("scalar", "vector"))
+  valid <- is.character(value) && is.null(dim(value)) && !anyNA(value) &&
+    all(nzchar(trimws(value, whitespace = "[\\h\\v]")))
+  if (shape == "scalar") {
+    valid <- valid && length(value) == 1L
+  }
+  if (!valid) {
+    type <- if (shape == "scalar") "a non-empty character string" else
+      "a character vector containing non-missing, non-empty strings"
+    stop(sprintf("`%s` must be %s.", name, type), call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+##------------------------------------------------------------------------------
+#'
+#' Validate a scalar logical argument
+#'
+#' @description
+#' Validate a non-missing logical scalar.
+#' Only \code{TRUE} and \code{FALSE} are allowed.
+#' An error is raised if validation fails.
+#'
+#' @param value The value to validate.
+#'
+#' @param name A character string specifying the argument name to display
+#' in the error message.
+#'
+#' @return
+#' Invisibly returns \code{NULL} if \code{value} is valid.
+#' Otherwise, an error is raised.
+#'
+#' @noRd
+
+validate_logical <- function(value, name) {
+  valid <- is.logical(value) && length(value) == 1L &&
+    is.null(dim(value)) && !is.na(value)
+  if (!valid) {
+    stop(sprintf("`%s` must be TRUE or FALSE.", name), call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+##------------------------------------------------------------------------------
+#'
+#' Validate a scalar numeric argument
+#'
+#' @description
+#' Validate a finite numeric scalar against range and optional integer-value
+#' requirements.
+#' An error is raised if validation fails.
+#'
+#' @param value The value to validate.
+#'
+#' @param name A character string specifying the argument name to display
+#' in the error message.
+#'
+#' @param integer A logical value (default = FALSE) specifying whether
+#' \code{value} must be integer-valued and representable as an R integer.
+#'
+#' @param lower A numeric scalar (default = 0) specifying the lower bound.
+#'
+#' @param upper A numeric scalar (default = Inf) specifying the upper bound.
+#'
+#' @param lower.inclusive A logical value (default = FALSE) specifying whether
+#' \code{lower} is included in the valid range.
+#'
+#' @param upper.inclusive A logical value (default = TRUE) specifying whether
+#' \code{upper} is included in the valid range.
+#'
+#' @return
+#' Invisibly returns \code{NULL} if \code{value} is valid.
+#' Otherwise, an error is raised.
+#'
+#' @noRd
+
+validate_numeric <- function(value, name,
+                             integer = FALSE,
+                             lower = 0, upper = Inf,
+                             lower.inclusive = FALSE,
+                             upper.inclusive = TRUE) {
+  is_scalar <- function(x) {
+    is.numeric(x) && typeof(x) %in% c("integer", "double") &&
+      length(x) == 1L && is.null(dim(x)) && !is.na(x)
+  }
+  if (!is_scalar(lower) || lower == Inf) {
+    stop("`lower` must be a finite numeric scalar or -Inf.", call. = FALSE)
+  }
+  if (!is_scalar(upper) || upper == -Inf) {
+    stop("`upper` must be a finite numeric scalar or Inf.", call. = FALSE)
+  }
+  if (lower > upper) {
+    stop("`lower` must not exceed `upper`.", call. = FALSE)
+  }
+  if (lower == upper && !(lower.inclusive && upper.inclusive)) {
+    stop("Equal bounds must both be inclusive.", call. = FALSE)
+  }
+  limit <- .Machine$integer.max
+  if (integer) {
+    first <- if (lower.inclusive) ceiling(lower) else floor(lower) + 1
+    last <- if (upper.inclusive) floor(upper) else ceiling(upper) - 1
+    if (max(first, -limit) > min(last, limit)) {
+      stop("The specified range contains no representable R integer.",
+           call. = FALSE)
+    }
+  }
+  if (!is_scalar(value) || !is.finite(value)) {
+    stop(sprintf("`%s` must be a finite numeric scalar.", name),
+         call. = FALSE)
+  }
+  if (integer && value != floor(value)) {
+    stop(sprintf("`%s` must be integer-valued.", name), call. = FALSE)
+  }
+  if (integer && abs(value) > limit) {
+    stop(sprintf("`%s` must be between %d and %d.", name, -limit, limit),
+         call. = FALSE)
+  }
+  if (value < lower || (!lower.inclusive && value == lower)) {
+    bound <- if (lower.inclusive) "at least" else "greater than"
+    stop(sprintf("`%s` must be %s %s.", name, bound, lower),
+         call. = FALSE)
+  }
+  if (value > upper || (!upper.inclusive && value == upper)) {
+    bound <- if (upper.inclusive) "at most" else "less than"
+    stop(sprintf("`%s` must be %s %s.", name, bound, upper),
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
